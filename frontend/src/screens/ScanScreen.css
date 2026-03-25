@@ -1,0 +1,206 @@
+.scan-screen {
+  background: #000;
+  position: relative;
+}
+
+/* ── 카메라 뷰포트 ── */
+.scan-viewport {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #111;
+}
+
+.scan-video,
+.scan-captured {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ── 가이드 박스 오버레이 ── */
+.scan-guide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.scan-guide-box {
+  position: relative;
+  width: 80%;
+  aspect-ratio: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 가이드 박스 네 모서리 */
+.scan-guide-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: white;
+  border-style: solid;
+  opacity: 0.9;
+}
+
+.scan-guide-corner.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+.scan-guide-corner.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+.scan-guide-corner.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+.scan-guide-corner.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+
+.scan-guide-text {
+  color: white;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  background: rgba(0,0,0,0.5);
+  padding: 8px 20px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* ── 촬영 완료 뱃지 ── */
+.scan-confirm-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 32px;
+  pointer-events: none;
+}
+
+.scan-confirm-badge {
+  background: rgba(25, 118, 210, 0.9);
+  color: white;
+  font-size: var(--text-md);
+  font-weight: 700;
+  padding: 12px 32px;
+  border-radius: 999px;
+  animation: fadeUp 0.3s ease;
+}
+
+/* ── 하단 컨트롤 버튼 영역 ── */
+.scan-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 32px 40px;
+  background: #111;
+  flex-shrink: 0;
+}
+
+/* 원형 셔터 버튼 */
+.shutter-btn {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: white;
+  border: 4px solid rgba(255,255,255,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  flex-shrink: 0;
+  transition: transform 0.1s;
+  box-shadow: 0 0 0 6px rgba(255,255,255,0.15);
+}
+
+.shutter-btn:active { transform: scale(0.92); }
+
+.shutter-inner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #ccc;
+}
+
+.scan-controls .btn-ghost { color: rgba(255,255,255,0.7); min-width: 80px; }
+.scan-controls .btn-secondary { background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.2); flex: 1; }
+.scan-controls .btn-primary { flex: 2; }
+
+/* ── 분석 중 로딩 화면 ── */
+.scan-loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 48px 32px;
+  background: var(--white);
+}
+
+.loading-animation {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 회전하는 파란 원 */
+.loading-ring {
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--blue-50);
+  border-top-color: var(--blue-500);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.loading-icon { font-size: 48px; }
+.loading-title { font-size: var(--text-xl); font-weight: 700; color: var(--gray-900); text-align: center; }
+
+.loading-steps { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; }
+
+.loading-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  opacity: 0.3;
+  transition: opacity 0.4s;
+}
+
+.loading-step.active { opacity: 1; }
+
+.step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--blue-50);
+  color: var(--blue-500);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.loading-step.active .step-dot { background: var(--blue-500); color: white; }
+.step-label { font-size: var(--text-md); color: var(--gray-700); }
+
+/* ── 오류 화면 ── */
+.scan-error {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 48px 32px;
+  background: var(--white);
+}
+
+.error-icon { font-size: 64px; }
+.error-title { font-size: var(--text-xl); font-weight: 700; color: var(--gray-900); }
+.error-desc { font-size: var(--text-md); color: var(--gray-500); text-align: center; white-space: pre-line; line-height: 1.6; }
+.error-actions { display: flex; flex-direction: column; gap: 12px; width: 100%; }
