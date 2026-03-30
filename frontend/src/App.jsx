@@ -5,7 +5,6 @@ import ResultScreen from "./screens/ResultScreen";
 import DetailScreen from "./screens/DetailScreen";
 import "./App.css";
 
-// 30초 동안 아무 동작 없으면 홈으로 자동 복귀
 const IDLE_TIMEOUT = 30000;
 
 export default function App() {
@@ -32,7 +31,6 @@ export default function App() {
   const startIdleTimer = useCallback(() => {
     clearIdleTimer();
 
-    // 홈/스캔 화면에서는 자동 복귀 끔
     if (screen === "home" || screen === "scan") return;
 
     idleTimerRef.current = setTimeout(() => {
@@ -73,25 +71,36 @@ export default function App() {
   };
 
   return (
-  <div className="app-root">
-    <div className="app-inner">
-      <ProgressBar screen={screen} />
-      {screen === "home"   && <HomeScreen onStart={() => setScreen("scan")} />}
-      {screen === "scan"   && <ScanScreen onComplete={handleScanComplete} onCancel={goHome} />}
-      {screen === "result" && <ResultScreen data={scanResult} onSelect={handleSelectMed} onHome={goHome} />}
-      {screen === "detail" && (
-      <DetailScreen
-        med={selectedMed}
-        onBack={handleBack}
-        onHome={goHome}
-        allMeds={scanResult?.drugs || []}
-        currentIndex={(scanResult?.drugs || []).findIndex(
-        (m) => m.item_name === selectedMed?.item_name
-        )}
-        onSelectMed={(med) => setSelectedMed(med)}/>
-    )}
+    <div className="app-root">
+      <div className="app-shell">
+        <div className="app-inner">
+          <ProgressBar screen={screen} />
+
+          {screen === "home" && <HomeScreen onStart={() => setScreen("scan")} />}
+
+          {screen === "scan" && (
+            <ScanScreen onComplete={handleScanComplete} onCancel={goHome} />
+          )}
+
+          {screen === "result" && (
+            <ResultScreen data={scanResult} onSelect={handleSelectMed} onHome={goHome} />
+          )}
+
+          {screen === "detail" && (
+            <DetailScreen
+              med={selectedMed}
+              onBack={handleBack}
+              onHome={goHome}
+              allMeds={scanResult?.drugs || []}
+              currentIndex={(scanResult?.drugs || []).findIndex(
+                (m) => m.item_name === selectedMed?.item_name
+              )}
+              onSelectMed={(med) => setSelectedMed(med)}
+            />
+          )}
+        </div>
+      </div>
     </div>
-  </div>
   );
 }
 
@@ -106,9 +115,7 @@ function ProgressBar({ screen }) {
       {["촬영", "확인", "상세보기"].map((label, i) => (
         <div
           key={i}
-          className={`progress-step ${
-            i < idx ? "done" : i === idx - 1 ? "active" : ""
-          }`}
+          className={`progress-step ${i < idx ? "done" : i === idx - 1 ? "active" : ""}`}
         >
           <div className="progress-dot" />
           <span className="progress-label">{label}</span>

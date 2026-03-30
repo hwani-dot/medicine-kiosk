@@ -14,33 +14,48 @@ export default function DetailScreen({ med, onBack, onHome, allMeds, currentInde
 
   if (!med) return null;
 
-  const medName     = med.item_name || med.name || "약 이름 없음";
-  const medCategory = med.drug_type || med.category || "";
-  const easyDosage  = med.guide_text || med.easy_dosage || "복약 정보를 확인해 주세요.";
+  const medName = med.item_name || "약 이름 없음";
+  const medCategory = med.drug_type || "";
+  const easyDosage = med.guide_text || "복약 정보를 확인해 주세요.";
+  const medImage = med.image_url || "";
 
   const hasPrev = allMeds && currentIndex > 0;
   const hasNext = allMeds && currentIndex < allMeds.length - 1;
 
-  // ── 음성 재생 ──
   const handleTTS = async () => {
     if (isPlaying) {
       audioRef.current?.pause();
       setIsPlaying(false);
       return;
     }
+
     try {
+      if (med.tts_file) {
+        if (!audioRef.current) audioRef.current = new Audio();
+        audioRef.current.src = med.tts_file.startsWith("http")
+          ? med.tts_file
+          : `${API_BASE}${med.tts_file}`;
+        audioRef.current.onended = () => setIsPlaying(false);
+        await audioRef.current.play();
+        setIsPlaying(true);
+        return;
+      }
+
       const res = await fetch(`${API_BASE}/tts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ medicine_name: medName }),
       });
+
       if (!res.ok) throw new Error();
+
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
+
       if (!audioRef.current) audioRef.current = new Audio();
       audioRef.current.src = url;
       audioRef.current.onended = () => setIsPlaying(false);
-      audioRef.current.play();
+      await audioRef.current.play();
       setIsPlaying(true);
     } catch {
       if ("speechSynthesis" in window) {
@@ -54,10 +69,10 @@ export default function DetailScreen({ med, onBack, onHome, allMeds, currentInde
     }
   };
 
-  // ── 문자 발송 ──
   const handleSMS = async () => {
     if (!phone || phone.length < 10) return;
     setSmsSending(true);
+
     try {
       await fetch(`${API_BASE}/sms`, {
         method: "POST",
@@ -76,60 +91,60 @@ export default function DetailScreen({ med, onBack, onHome, allMeds, currentInde
 
   return (
     <div className="detail-screen screen">
-
-      {/* ── 헤더 ── */}
-      <div className="detail-header fade-up">
+      <header className="detail-header fade-up">
         <button className="detail-back" onClick={onBack}>
           ← 목록으로
         </button>
+
         <div className="detail-title-wrap">
+          <span className="detail-badge">상세 정보</span>
           <h2 className="detail-name">{medName}</h2>
-          {medCategory && (
-            <span className="detail-category">{medCategory}</span>
-          )}
+          {medCategory && <span className="detail-category">{medCategory}</span>}
         </div>
-      </div>
+      </header>
 
-      {/* ── 스크롤 바디 ── */}
-      <div className="detail-body">
+      <main className="detail-body">
+        {medImage && (
+          <section className="detail-image-card fade-up fade-up-1">
+            <img src={medImage} alt={medName} className="detail-image" />
+          </section>
+        )}
 
-        {/* 쉬운 복용법 */}
-        <div className="easy-dosage-card fade-up fade-up-1">
+        <section className="easy-dosage-card fade-up fade-up-1">
           <div className="easy-dosage-label">💬 이렇게 드세요</div>
           <p className="easy-dosage-text">{easyDosage}</p>
-        </div>
+        </section>
 
-        {/* 주의사항 */}
         {(med.cautions?.length > 0 || med.contraindications) && (
-          <div className="caution-card fade-up fade-up-2">
+          <section className="caution-card fade-up fade-up-2">
             <div className="caution-card-title">⚠️ 주의사항</div>
+
             {med.cautions?.map((c, i) => (
               <div key={i} className="caution-item">
                 <span className="caution-icon">•</span>
                 <span className="caution-text">{c}</span>
               </div>
             ))}
+
             {med.contraindications && (
               <div className="contraindication-box">
                 <p className="contra-title">🚫 다음에 해당하면 드시지 마세요</p>
                 <p className="contra-text">{med.contraindications}</p>
               </div>
             )}
-          </div>
+          </section>
         )}
 
-        {/* 약 정보 */}
-        <div className="info-card fade-up fade-up-2">
+        <section className="info-card fade-up fade-up-2">
           <div className="info-card-title">약 정보</div>
-          <InfoRow icon="🏭" label="제조사"    value={med.entp_name || med.manufacturer || "-"} />
-          <InfoRow icon="📋" label="약품 분류" value={medCategory || "-"} />
-          <InfoRow icon="🔬" label="성분"      value={med.ingredient || "-"} />
+          <InfoRow icon="🏭" label="제조사" value={med.entp_name || "-"} />
+          <InfoRow icon="📋" label="약품 분류" value={med.drug_type || "-"} />
+          <InfoRow icon="🔬" label="성분" value={med.ingredient || "-"} />
           <InfoRow icon="💡" label="효능·효과" value={med.effect || "-"} />
-        </div>
+        </section>
 
-        {/* 이전/다음 약 이동 */}
         {(hasPrev || hasNext) && (
-          <div className="nav-btns fade-up fade-up-3">
+          <section className="nav-btns fade-up fade-up-3">
             <button
               className="nav-btn"
               onClick={() => onSelectMed(allMeds[currentIndex - 1])}
@@ -146,48 +161,40 @@ export default function DetailScreen({ med, onBack, onHome, allMeds, currentInde
             >
               다음 약 →
             </button>
-          </div>
+          </section>
         )}
 
-        {/* 전달 수단 4버튼 */}
-        <div className="action-grid fade-up fade-up-3">
-          <button
-            className={`action-btn ${isPlaying ? "active" : ""}`}
-            onClick={handleTTS}
-          >
+        <section className="action-grid fade-up fade-up-3">
+          <button className={`action-btn ${isPlaying ? "active" : ""}`} onClick={handleTTS}>
             <span className="action-icon">{isPlaying ? "⏸️" : "🔊"}</span>
             <span className="action-label">{isPlaying ? "정지" : "음성 듣기"}</span>
           </button>
+
           <button className="action-btn" onClick={() => setShowQR(true)}>
             <span className="action-icon">📱</span>
             <span className="action-label">QR 전송</span>
           </button>
+
           <button className="action-btn" onClick={() => setShowSMS(true)}>
             <span className="action-icon">✉️</span>
             <span className="action-label">문자 발송</span>
           </button>
+
           <button className="action-btn" onClick={handlePrint}>
             <span className="action-icon">🖨️</span>
             <span className="action-label">인쇄</span>
           </button>
-        </div>
+        </section>
+      </main>
 
-      </div>
-
-      {/* ── 하단 처음으로 버튼 ── */}
-      <div className="detail-footer fade-up fade-up-4">
-        <button className="btn-secondary" onClick={onHome}>
+      <footer className="detail-footer fade-up fade-up-4">
+        <button className="btn-secondary detail-home-btn" onClick={onHome}>
           처음으로
         </button>
-      </div>
+      </footer>
 
-      {/* ── 모달 ── */}
-      {showQR && (
-        <QRModal
-          med={med}
-          onClose={() => setShowQR(false)}
-        />
-      )}
+      {showQR && <QRModal med={med} onClose={() => setShowQR(false)} />}
+
       {showSMS && (
         <SMSModal
           phone={phone}
@@ -206,7 +213,6 @@ export default function DetailScreen({ med, onBack, onHome, allMeds, currentInde
   );
 }
 
-// ── 정보 행 ──
 function InfoRow({ icon, label, value }) {
   if (!value || value === "-") return null;
   return (
@@ -220,10 +226,9 @@ function InfoRow({ icon, label, value }) {
   );
 }
 
-// ── QR 모달 ──
 function QRModal({ med, onClose }) {
   const qrRef = useRef(null);
-  const medName = med.item_name || med.name || "약 정보";
+  const medName = med.item_name || "약 정보";
   const qrUrl = `${window.location.origin}/med/${encodeURIComponent(medName)}`;
 
   useEffect(() => {
@@ -236,7 +241,7 @@ function QRModal({ med, onClose }) {
           text: qrUrl,
           width: 200,
           height: 200,
-          colorDark: "#3d7a4a",
+          colorDark: "#2563eb",
           colorLight: "#ffffff",
         });
       }
@@ -250,19 +255,22 @@ function QRModal({ med, onClose }) {
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <h3 className="modal-title">📱 스마트폰으로 전송</h3>
         <p className="modal-desc">
-          QR코드를 스캔하면<br />복약 정보를 바로 확인할 수 있어요
+          QR코드를 스캔하면
+          <br />
+          복약 정보를 바로 확인할 수 있어요
         </p>
         <div className="qr-wrap">
           <div ref={qrRef} />
         </div>
         <p className="qr-url">{medName} 복약 정보</p>
-        <button className="btn-primary" onClick={onClose}>닫기</button>
+        <button className="btn-primary" onClick={onClose}>
+          닫기
+        </button>
       </div>
     </div>
   );
 }
 
-// ── SMS 모달 ──
 function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
   const inputRef = useRef(null);
 
@@ -284,8 +292,11 @@ function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
           <>
             <h3 className="modal-title">✉️ 문자로 받기</h3>
             <p className="modal-desc">
-              복약 정보 요약을<br />문자 메시지로 보내드려요
+              복약 정보 요약을
+              <br />
+              문자 메시지로 보내드려요
             </p>
+
             <div className="sms-input-wrap">
               <input
                 ref={inputRef}
@@ -296,6 +307,7 @@ function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
                 onChange={(e) => setPhone(formatPhone(e.target.value))}
               />
             </div>
+
             <button
               className="btn-primary"
               onClick={onSend}
@@ -303,11 +315,8 @@ function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
             >
               {sending ? "발송 중..." : "문자 보내기"}
             </button>
-            <button
-              className="btn-ghost"
-              onClick={onClose}
-              style={{ marginTop: 8, color: "var(--gray-500)" }}
-            >
+
+            <button className="btn-ghost modal-cancel-btn" onClick={onClose}>
               취소
             </button>
           </>
@@ -316,9 +325,13 @@ function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
             <div className="sent-icon">✅</div>
             <h3 className="modal-title">발송 완료!</h3>
             <p className="modal-desc">
-              {phone}으로<br />복약 정보를 보냈어요
+              {phone}으로
+              <br />
+              복약 정보를 보냈어요
             </p>
-            <button className="btn-primary" onClick={onClose}>확인</button>
+            <button className="btn-primary" onClick={onClose}>
+              확인
+            </button>
           </>
         )}
       </div>
@@ -326,10 +339,9 @@ function SMSModal({ phone, setPhone, onSend, sending, sent, onClose }) {
   );
 }
 
-// ── 음성 텍스트 생성 ──
 function buildSpeechText(med) {
-  const medName    = med.item_name || med.name || "약";
-  const easyDosage = med.guide_text || med.easy_dosage || "";
-  const caution    = med.cautions?.length ? `주의사항: ${med.cautions[0]}` : "";
+  const medName = med.item_name || "약";
+  const easyDosage = med.guide_text || "";
+  const caution = med.cautions?.length ? `주의사항: ${med.cautions[0]}` : "";
   return `${medName} 복약 안내입니다. ${easyDosage} ${caution}`;
 }

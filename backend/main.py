@@ -13,7 +13,7 @@ from google.cloud import vision
 import pyttsx3
 
 load_dotenv()
-os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "medicine-491101-b1b3a58a48e1.json"
+os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = "medicine-491101-37582b7d46e3.json"
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
@@ -286,8 +286,9 @@ async def scan_medicine(file: UploadFile = File(...)):
         return JSONResponse(content={"drugs": drug_list})
 
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return JSONResponse(status_code=500, content={"error": str(e)})
-
 
 @app.get("/")
 def root():
